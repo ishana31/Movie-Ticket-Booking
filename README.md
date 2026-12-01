@@ -11,6 +11,13 @@
 - Dynamic Admin Dashboard with revenue, booking stats
 - User dashboard with carousels and movie discovery
 - Interactive seat selection and Razorpay integration
+- **Promotional Coupon & Discount Engine (KAN-12)**:
+  - Real-time coupon validation (`POST /user/coupons/validate`)
+  - Percentage and flat rate discounts
+  - Minimum order spend threshold enforcement
+  - Expiry date and redemption limit tracking
+  - Server-side price recalculation during booking (`POST /user/bookings`)
+  - Real-time interactive UI updates in checkout modal
 - Email ticket confirmation and PDF download
 - Responsive UI with Bootstrap
 - Secure login and password reset via OTP
@@ -21,10 +28,25 @@
 
 - **Backend:** Spring Boot, Java, Spring Security
 - **Frontend:** Thymeleaf, HTML5, CSS3, Bootstrap 5
-- **Database:** MySQL/PostgreSQL
+- **Database:** MySQL/PostgreSQL (H2 for automated testing)
 - **Email & PDF:** JavaMailSender, iText/Apache PDFBox, ZXing for QR Code
 - **Payment:** Razorpay integration
 - **Security:** Role-based login, OTP password reset
+
+---
+
+## 🎟️ Coupon & Promotional Discount Engine (KAN-12)
+
+MovieMatic features an automated promotional discount system that guarantees server-side price integrity:
+- **Coupons Table**: Stores codes (`code` UNIQUE, case-insensitive), discount type (`PERCENTAGE`, `FLAT`), discount values, minimum booking thresholds, validity dates, and usage limits.
+- **REST Endpoints**:
+  - `POST /user/coupons/validate`: Validates code against gross cart total and returns calculated discount and final amount.
+  - `POST /user/bookings`: Accepts `showId`, `seatNumbers`, and optional `couponCode`. Recalculates final price server-side, increments redemption count, and saves `coupon_code` and `discount_amount` on the `Booking` entity.
+- **User Checkout Flow**:
+  - Select seats on `/user/book?showId={id}` or `/user/movie-details/shows/{id}/book`.
+  - Open Checkout modal, enter coupon code (e.g. `SAVE20`), and click "Apply".
+  - Modal provides real-time discount line item and updated total amount.
+  - Alerts user if code is expired, invalid, depleted, or below minimum spend.
 
 ---
 
@@ -69,6 +91,7 @@ The **User** experiences a smooth, engaging interface to explore and book movie 
 
 ### 🎫 Booking Flow
 - Interactive seat layout: select, view price, and pay
+- Promo code entry with instant validation and discount computation
 - Razorpay integration for secure transactions
 - Booking summary with selected seats and total amount
 
@@ -92,6 +115,7 @@ The **User** experiences a smooth, engaging interface to explore and book movie 
 | **Dashboard**       | View stats, recent movies/shows/bookings              | View carousels, top movies, upcoming releases         |
 | **Movie Management**| Add, edit, delete, search movies                      | Browse, search, filter movies                         |
 | **Show Management** | Add, edit, delete shows                               | View shows, book tickets                              |
+| **Coupons**         | Pre-seeded / managed promotional discounts            | Apply promo codes, view discount savings               |
 | **Booking Management**| View all bookings, delete, view user info          | View, delete own bookings, download PDF               |
 | **Profile Management**| (Optional)                                          | Update profile, change password, OTP reset            |
 | **Payments**        | View revenue stats                                    | Razorpay checkout for booking                         |
@@ -106,5 +130,4 @@ The **User** experiences a smooth, engaging interface to explore and book movie 
 - Passwords encrypted using BCrypt
 - OTP-based password recovery
 - Admin features protected by role-based access control
-
----
+- Server-side validation of promotional discounts preventing client manipulation

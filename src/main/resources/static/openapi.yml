@@ -1,0 +1,133 @@
+openapi: 3.0.3
+info:
+  title: MovieMatic REST API
+  description: API contract for MovieMatic Movie Ticket Booking Application, including Coupon & Promotional Discount Engine endpoints.
+  version: 1.0.0
+paths:
+  /user/coupons/validate:
+    post:
+      summary: Validate a promotional coupon code
+      description: Validates coupon code existence, active status, expiration, usage limit, and minimum order spend threshold.
+      operationId: validateCoupon
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CouponValidateRequest'
+      responses:
+        '200':
+          description: Coupon successfully validated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CouponValidateResponse'
+        '400':
+          description: Coupon invalid, expired, depleted, or below minimum spend
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /user/bookings:
+    post:
+      summary: Create a new movie ticket booking
+      description: Creates a ticket booking with optional promotional coupon code and server-side recalculation of payable totals.
+      operationId: createBooking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingRequest'
+      responses:
+        '200':
+          description: Booking successfully confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '400':
+          description: Bad request or coupon validation failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+components:
+  schemas:
+    CouponValidateRequest:
+      type: object
+      required:
+        - code
+        - totalAmount
+      properties:
+        code:
+          type: string
+          example: SAVE20
+        totalAmount:
+          type: number
+          format: double
+          example: 500.0
+
+    CouponValidateResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          example: true
+        discountAmount:
+          type: number
+          format: double
+          example: 100.0
+        finalAmount:
+          type: number
+          format: double
+          example: 400.0
+        message:
+          type: string
+          example: Coupon 'SAVE20' applied! You saved ₹100.00
+
+    BookingRequest:
+      type: object
+      required:
+        - showId
+        - seatNumbers
+      properties:
+        showId:
+          type: integer
+          format: int64
+          example: 1
+        seatNumbers:
+          type: string
+          example: A1,A2
+        couponCode:
+          type: string
+          example: SAVE20
+
+    BookingResponse:
+      type: object
+      properties:
+        bookingId:
+          type: integer
+          format: int64
+          example: 1
+        totalAmount:
+          type: number
+          format: double
+          example: 400.0
+        discountAmount:
+          type: number
+          format: double
+          example: 100.0
+
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Invalid or expired coupon code
