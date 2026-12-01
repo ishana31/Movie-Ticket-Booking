@@ -28,10 +28,6 @@
 
 body {
 	font-family: 'Poppins', sans-serif;
-	/* background: linear-gradient(rgba(10, 10, 42, 0.95),
-        rgba(10, 10, 42, 0.9)),
-        url('https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1950&q=80')
-        no-repeat center center/cover fixed; */
 	background: var(--light);
 	color: white;
 	padding-top: var(--header-height);
@@ -138,6 +134,7 @@ body {
 	z-index: 1;
 	padding-bottom: 50px;
 }
+
 /* Movie Info & Booking Summary */
 .movie-info, .seat-layout, .booking-summary {
 	background: rgba(255, 255, 255, 0.1);
@@ -148,13 +145,12 @@ body {
 	transition: all 0.3s ease;
 	border: 1px solid rgba(255, 255, 255, 0.1);
 	box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-	color: white; /* Ensure text is visible */
+	color: white;
 }
 
 .movie-info {
 	padding: 30px;
 	margin-top: calc(var(--header-height)+ 20px);
-	/* Adjust for fixed header */
 }
 
 .movie-poster img {
@@ -211,6 +207,7 @@ body {
 .show-details strong {
 	color: var(--primary);
 }
+
 /* Seat Layout */
 .seat-layout {
 	padding: 30px;
@@ -265,7 +262,7 @@ body {
 	transform: translateY(-3px);
 	box-shadow: 0 8px 20px rgba(255, 87, 51, 0.6);
 }
-/* Updated colors as requested */
+
 .legend-box.available {
 	background-color: rgba(255, 255, 255, 0.15);
 }
@@ -275,7 +272,7 @@ body {
 }
 
 .legend-box.booked {
-	background-color: var(--dark); /* Yellow for booked */
+	background-color: var(--dark);
 }
 
 .seat-container {
@@ -283,7 +280,7 @@ body {
 	flex-direction: column;
 	align-items: center;
 	margin-top: 30px;
-	overflow-x: auto; /* Allow horizontal scrolling on smaller screens */
+	overflow-x: auto;
 	padding-bottom: 15px;
 }
 
@@ -312,7 +309,6 @@ body {
 	align-items: center;
 	justify-content: center;
 	background-color: rgba(255, 255, 255, 0.15);
-	/* Available seats - transparent */
 	border: 1px solid var(--dark);
 	border-radius: 8px;
 	cursor: pointer;
@@ -330,7 +326,6 @@ body {
 
 .seat.selected {
 	background: linear-gradient(45deg, var(--primary), #ff6b3d);
-	/* Selected seats - same as before */
 	color: white;
 	transform: scale(1.05);
 	box-shadow: 0 0 15px rgba(255, 51, 102, 0.6);
@@ -338,13 +333,14 @@ body {
 }
 
 .seat.booked {
-	background-color: var(--dark); /* Booked seats - yellow */
-	color: white; /* Dark text for yellow background */
+	background-color: var(--dark);
+	color: white;
 	cursor: not-allowed;
 	opacity: 0.8;
 	pointer-events: none;
 	border-color: rgba(255, 204, 0, 0.4);
 }
+
 /* Booking Summary */
 .booking-summary .card-body {
 	padding: 30px;
@@ -353,7 +349,6 @@ body {
 .booking-summary h5.card-title {
 	font-weight: 700;
 	font-size: 30px;
-	margin-bottom: 20px;
 	background: linear-gradient(45deg, var(--secondary), var(--primary));
 	-webkit-background-clip: text;
 	background-clip: text;
@@ -405,12 +400,10 @@ body {
 	transform: translateY(-3px);
 	box-shadow: 0 8px 20px rgba(255, 87, 51, 0.6);
 	background: linear-gradient(45deg, #ff6b3d, var(--primary));
-	/* Slight change on hover */
 }
 
 #payNowButton {
 	background: linear-gradient(45deg, #28a745, #218838);
-	/* Green for success */
 	box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
 }
 
@@ -418,6 +411,7 @@ body {
 	background: linear-gradient(45deg, #218838, #28a745);
 	box-shadow: 0 8px 20px rgba(40, 167, 69, 0.6);
 }
+
 /* Modals */
 .modal-content {
 	background: rgba(10, 10, 42, 0.98);
@@ -438,7 +432,7 @@ body {
 }
 
 .modal-header .btn-close {
-	filter: invert(1); /* Makes the close button white */
+	filter: invert(1);
 }
 
 .modal-body {
@@ -495,8 +489,8 @@ body {
 
 .modal-body .bi-check-circle-fill {
 	color: var(--primary) !important;
-	/* Ensure primary color for success icon */
 }
+
 /* Footer */
 .footer {
 	background: rgba(10, 10, 42, 0.9);
@@ -594,14 +588,6 @@ body {
 	color: rgba(255, 255, 255, 0.5);
 	font-size: 0.9rem;
 }
-/* Particle animation - added to original CSS for consistency */
-.particle {
-	position: absolute;
-	background: rgba(255, 255, 255, 0.8);
-	border-radius: 50%;
-	pointer-events: none;
-	z-index: -1;
-}
 
 .custom-modal {
 	display: none;
@@ -617,67 +603,6 @@ body {
 	backdrop-filter: blur(5px);
 }
 
-.modal-content {
-	background: rgba(10, 10, 42, 0.95);
-	padding: 2rem;
-	border-radius: 12px;
-	width: 100%;
-	max-width: 500px;
-	border: 1px solid rgba(255, 204, 0, 0.2);
-	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-	text-align: center;
-}
-
-.modal-content h5 {
-	font-size: 1.5rem;
-	margin-bottom: 1rem;
-	color: white;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 10px;
-}
-
-.modal-content p {
-	color: rgba(255, 255, 255, 0.8);
-	margin-bottom: 1.5rem;
-}
-
-.modal-buttons {
-	display: flex;
-	justify-content: center;
-	gap: 1rem;
-}
-
-.modal-buttons .btn {
-	padding: 0.75rem 1.5rem;
-	border-radius: 8px;
-	font-weight: 600;
-	transition: all 0.3s;
-}
-
-.modal-buttons .btn-outline-secondary {
-	background: transparent;
-	color: white;
-	border: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-.modal-buttons .btn-outline-secondary:hover {
-	background: rgba(255, 255, 255, 0.1);
-	border-color: white;
-}
-
-.modal-buttons .btn-primary {
-	background: linear-gradient(45deg, var(--primary), #ff6b3d);
-	border: none;
-}
-
-.modal-buttons .btn-primary:hover {
-	transform: translateY(-2px);
-	box-shadow: 0 5px 15px rgba(255, 51, 102, 0.4);
-}
-
-/* Responsive adjustments */
 @media ( max-width : 768px) {
 	.navbar-brand {
 		font-size: 1.5rem;
@@ -687,10 +612,6 @@ body {
 	}
 	.nav-link {
 		padding: 8px 15px;
-	}
-	.search-bar {
-		width: 100%;
-		margin-bottom: 15px;
 	}
 	.movie-info .col-md-3, .movie-info .col-md-9 {
 		flex: 0 0 100%;
@@ -871,7 +792,7 @@ body {
 				</div>
 				<div class="summary-item">
 					<span><strong>Total Amount:</strong></span> <span id="totalAmount">₹
-						0</span>
+						0.00</span>
 				</div>
 				<button class="btn btn-primary btn-confirm btn-lg w-100 mt-4"
 					id="confirmBooking">Confirm Booking</button>
@@ -886,18 +807,18 @@ body {
 		</div>
 	</div>
 
-	<!-- Booking Confirmation Modal -->
+	<!-- Booking Confirmation / Checkout Modal -->
 	<div class="modal fade" id="bookingConfirmationModal" tabindex="-1"
 		aria-hidden="true">
 		<div class="modal-dialog modal-dialog-centered">
 			<div class="modal-content">
 				<div class="modal-header">
-					<h5 class="modal-title">Booking Confirmation</h5>
+					<h5 class="modal-title"><i class="bi bi-cart-check-fill me-2 text-warning"></i>Checkout & Booking Confirmation</h5>
 					<button type="button" class="btn-close" data-bs-dismiss="modal"
 						aria-label="Close"></button>
 				</div>
 				<div class="modal-body">
-					<p>Are you sure you want to book the following seats?</p>
+					<p class="text-white-50">Review your ticket details and apply promotional discount codes before payment:</p>
 					<div class="confirmation-details">
 						<div class="confirmation-detail">
 							<strong>Movie:</strong> <span id="confirmMovie"></span>
@@ -908,15 +829,30 @@ body {
 						<div class="confirmation-detail">
 							<strong>Seats:</strong> <span id="confirmSeats"></span>
 						</div>
-						<div class="confirmation-detail">
-							<strong>Total Amount:</strong> <span id="confirmAmount"></span>
+						<div class="confirmation-detail" id="discountDetailRow" style="display: none;">
+							<strong>Discount:</strong> <span id="confirmDiscount" style="color: #28a745; font-weight: bold;">- ₹0.00</span>
 						</div>
+						<div class="confirmation-detail">
+							<strong>Total Amount:</strong> <span id="confirmAmount" style="font-size: 1.25rem; font-weight: bold; color: var(--secondary);"></span>
+						</div>
+					</div>
+
+					<!-- Promotional Coupon Code Section -->
+					<div class="coupon-box mt-3 mb-2 p-3" style="background: rgba(255, 255, 255, 0.05); border-radius: 8px; border: 1px dashed rgba(255, 204, 0, 0.4);">
+						<label for="couponCodeInput" class="form-label text-white fw-bold mb-1">
+							<i class="bi bi-tag-fill me-1" style="color: var(--secondary);"></i> Have a Promo Code?
+						</label>
+						<div class="input-group">
+							<input type="text" id="couponCodeInput" class="form-control" placeholder="Enter code (e.g. SAVE20)" style="text-transform: uppercase;">
+							<button class="btn btn-warning fw-bold text-dark" id="applyCouponBtn" type="button">Apply</button>
+						</div>
+						<div id="couponAppliedMessage" class="mt-2 text-success fw-bold" style="display: none;"></div>
 					</div>
 				</div>
 				<div class="modal-footer">
 					<button type="button" class="btn btn-secondary"
 						data-bs-dismiss="modal">Cancel</button>
-					<button type="button" class="btn btn-primary" id="finalConfirm">Confirm</button>
+					<button type="button" class="btn btn-primary" id="finalConfirm">Proceed to Payment</button>
 				</div>
 			</div>
 		</div>
@@ -945,7 +881,6 @@ body {
 			</div>
 		</div>
 	</div>
-
 
 	<footer class="footer">
 		<div class="container">
@@ -1020,7 +955,7 @@ body {
 	<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 	<script>
 const showId = "[[${show.id}]]";
-const seatPrice = "[[${show.price}]]";
+const seatPrice = parseFloat("[[${show.price}]]") || 0.0;
 const movieTitle = "[[${movie.title}]]";
 const showTime = "[[${show.showTime}]]";
 const showDate = "[[${#temporals.format(show.showDate, 'dd MMM yyyy')}]]";
@@ -1034,6 +969,9 @@ const screen = "[[${show.screen}]]";
 $(document).ready(function () {
   let selectedSeats = [];
   let bookingId = null;
+  let appliedCouponCode = null;
+  let currentDiscountAmount = 0.0;
+  let currentFinalAmount = 0.0;
 
   // Generate Seat Layout
   const rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
@@ -1077,23 +1015,83 @@ $(document).ready(function () {
     $('#totalAmount').text(`₹ ${totalAmount.toFixed(2)}`);
   }
 
+  // Open Checkout Modal
   $('#confirmBooking').click(function () {
     if (selectedSeats.length === 0) {
       alert('Please select at least one seat');
       return;
     }
+    const grossTotal = selectedSeats.length * seatPrice;
+    appliedCouponCode = null;
+    currentDiscountAmount = 0.0;
+    currentFinalAmount = grossTotal;
+
     $('#confirmMovie').text(movieTitle);
     $('#confirmShow').text(`${screen} - ${showDate} (${showTime})`);
     $('#confirmSeats').text(selectedSeats.join(', '));
-    $('#confirmAmount').text(`₹ ${(selectedSeats.length * seatPrice).toFixed(2)}`);
+    $('#confirmAmount').text(`₹ ${grossTotal.toFixed(2)}`);
+    $('#discountDetailRow').hide();
+    $('#confirmDiscount').text('- ₹0.00');
+    $('#couponCodeInput').val('');
+    $('#couponAppliedMessage').hide().text('');
+
     const bookingModal = new bootstrap.Modal(document.getElementById('bookingConfirmationModal'));
     bookingModal.show();
   });
 
+  // Apply Promotional Coupon Code
+  $('#applyCouponBtn').click(function () {
+    const enteredCode = $('#couponCodeInput').val().trim();
+    if (!enteredCode) {
+      alert('Please enter a coupon code.');
+      return;
+    }
+    const grossTotal = selectedSeats.length * seatPrice;
+
+    $.ajax({
+      url: '/user/coupons/validate',
+      type: 'POST',
+      contentType: 'application/json',
+      data: JSON.stringify({ code: enteredCode, totalAmount: grossTotal }),
+      success: function (res) {
+        if (res && res.valid) {
+          appliedCouponCode = enteredCode.toUpperCase();
+          currentDiscountAmount = res.discountAmount;
+          currentFinalAmount = res.finalAmount;
+          const successMsg = `Coupon '${appliedCouponCode}' applied! You saved ₹${res.discountAmount.toFixed(2)}`;
+          $('#couponAppliedMessage').text(successMsg).show();
+          $('#confirmDiscount').text(`- ₹${res.discountAmount.toFixed(2)}`);
+          $('#discountDetailRow').show();
+          $('#confirmAmount').text(`₹ ${res.finalAmount.toFixed(2)}`);
+        } else {
+          appliedCouponCode = null;
+          currentDiscountAmount = 0.0;
+          currentFinalAmount = grossTotal;
+          $('#discountDetailRow').hide();
+          $('#confirmAmount').text(`₹ ${grossTotal.toFixed(2)}`);
+          $('#couponAppliedMessage').hide();
+          alert(res.message || 'Invalid or expired coupon code.');
+        }
+      },
+      error: function (xhr) {
+        appliedCouponCode = null;
+        currentDiscountAmount = 0.0;
+        currentFinalAmount = grossTotal;
+        $('#discountDetailRow').hide();
+        $('#confirmAmount').text(`₹ ${grossTotal.toFixed(2)}`);
+        $('#couponAppliedMessage').hide();
+        const errorMsg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Invalid or expired coupon code.';
+        alert(errorMsg);
+      }
+    });
+  });
+
+  // Final Checkout & Payment Submission
   $('#finalConfirm').click(function () {
     const bookingData = {
       showId: showId,
-      seatNumbers: selectedSeats.join(',')
+      seatNumbers: selectedSeats.join(','),
+      couponCode: appliedCouponCode || ''
     };
 
     $('#finalConfirm').prop('disabled', true);
@@ -1106,14 +1104,21 @@ $(document).ready(function () {
       data: JSON.stringify(bookingData),
       success: function (response) {
         const bookingModal = bootstrap.Modal.getInstance(document.getElementById('bookingConfirmationModal'));
-        bookingModal.hide();
+        if (bookingModal) {
+          bookingModal.hide();
+        }
         bookingId = response.bookingId;
 
-        const totalAmount = selectedSeats.length * seatPrice;
-        handleProceedToPayment({ totalAmount });
+        const payableTotal = (response.totalAmount !== undefined && response.totalAmount !== null)
+            ? response.totalAmount
+            : currentFinalAmount;
+
+        handleProceedToPayment({ totalAmount: payableTotal });
       },
       error: function (xhr) {
-        const errorMsg = xhr.responseJSON ? xhr.responseJSON.message : xhr.responseText || 'Unknown error';
+        const errorMsg = (xhr.responseJSON && xhr.responseJSON.message)
+            ? xhr.responseJSON.message
+            : xhr.responseText || 'Unknown error';
         alert('Booking failed: ' + errorMsg);
         $('#finalConfirm').prop('disabled', false);
         $('.loader').hide();
@@ -1131,8 +1136,6 @@ $(document).ready(function () {
   });
 
   function handleProceedToPayment({ totalAmount }) {
-    const amountInPaise = totalAmount * 100;
-
     fetch(`/getTransaction/${totalAmount}`)
       .then(res => {
         if (!res.ok) throw new Error(`Server error: ${res.status}`);
@@ -1156,6 +1159,7 @@ $(document).ready(function () {
               selectedSeats = [];
               updateBookingSummary();
               $('.seat.selected').removeClass('selected');
+              $('#finalConfirm').prop('disabled', false);
             },
             prefill: {
               name: "Customer",
@@ -1167,34 +1171,38 @@ $(document).ready(function () {
             },
             modal: {
               ondismiss: function () {
-                alert("❗ Payment cancelled. Your booking is saved, but payment was not done.");
+                $('#finalConfirm').prop('disabled', false);
+                $('.loader').hide();
+                alert("❗ Payment cancelled. Your booking is saved, but payment was not completed.");
               }
             }
           };
           const rzp = new Razorpay(options);
           rzp.open();
         } else {
-          alert("Error: Razorpay order not created.");
+          alert("Error: Razorpay order could not be initialized.");
+          $('#finalConfirm').prop('disabled', false);
+          $('.loader').hide();
         }
       })
       .catch(error => {
         console.error("Razorpay error:", error);
         alert("❌ Could not start payment: " + error.message);
+        $('#finalConfirm').prop('disabled', false);
+        $('.loader').hide();
       });
   }
 });
 
-//Add this to your existing script section
+// Logout confirmation handlers
 document.addEventListener('DOMContentLoaded', function() {
     const logoutModal = document.getElementById('logoutModal');
 
-    // Logout button
     document.getElementById('logoutBtn')?.addEventListener('click', function(e) {
         e.preventDefault();
         logoutModal.style.display = 'flex';
     });
 
-    // Modal buttons
     document.getElementById('logoutNo')?.addEventListener('click', function() {
         logoutModal.style.display = 'none';
     });
@@ -1203,14 +1211,12 @@ document.addEventListener('DOMContentLoaded', function() {
         window.location.href = '/logout';
     });
 
-    // Click outside modal
     logoutModal?.addEventListener('click', function(e) {
         if (e.target === logoutModal) {
             logoutModal.style.display = 'none';
         }
     });
 
-    // Close modal with ESC key
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape' && logoutModal.style.display === 'flex') {
             logoutModal.style.display = 'none';
@@ -1218,7 +1224,6 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 </script>
-
 
 </body>
 </html>
