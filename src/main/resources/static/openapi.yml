@@ -1,0 +1,149 @@
+openapi: 3.0.3
+info:
+  title: MovieMatic API Specification
+  description: RESTful API contracts for MovieMatic Movie Ticket Booking Application.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local Development Server
+
+paths:
+  /user/coupons/validate:
+    post:
+      summary: Validate a promotional coupon code
+      description: Validates coupon validity, expiration, usage limit, minimum order spend, and computes the applicable discount.
+      operationId: validateCoupon
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CouponValidateRequest'
+      responses:
+        '200':
+          description: Coupon successfully validated and discount calculated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CouponValidateResponse'
+        '400':
+          description: Invalid, expired, exhausted, or minimum spend not satisfied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /user/bookings:
+    post:
+      summary: Create a ticket booking reservation
+      description: Reserves selected seats for a show, recalculates promotional discounts server-side, and increments coupon redemption count.
+      operationId: createBooking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingRequest'
+      responses:
+        '200':
+          description: Booking successfully confirmed and persisted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '400':
+          description: Invalid coupon, show not found, or missing seats
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized access (user not logged in)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    CouponValidateRequest:
+      type: object
+      required:
+        - code
+        - totalAmount
+      properties:
+        code:
+          type: string
+          example: SAVE20
+          description: Promotional coupon code
+        totalAmount:
+          type: number
+          format: double
+          example: 500.0
+          description: Order total amount before discount
+
+    CouponValidateResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          example: true
+          description: Whether the coupon is eligible for application
+        discountAmount:
+          type: number
+          format: double
+          example: 100.0
+          description: Deducted discount monetary amount
+        finalAmount:
+          type: number
+          format: double
+          example: 400.0
+          description: Final payable amount after discount deduction
+
+    BookingRequest:
+      type: object
+      required:
+        - showId
+        - seatNumbers
+      properties:
+        showId:
+          type: integer
+          format: int64
+          example: 1
+          description: Identifier of the show being booked
+        seatNumbers:
+          type: string
+          example: "A1,A2"
+          description: Comma-separated list of selected seat identifiers
+        couponCode:
+          type: string
+          nullable: true
+          example: SAVE20
+          description: Optional promotional coupon code applied at checkout
+
+    BookingResponse:
+      type: object
+      properties:
+        bookingId:
+          type: integer
+          format: int64
+          example: 1
+          description: Identifier of the created booking
+        totalAmount:
+          type: number
+          format: double
+          example: 400.0
+          description: Final payable total after discount
+        discountAmount:
+          type: number
+          format: double
+          example: 100.0
+          description: Applied discount deduction
+
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: "Invalid or expired coupon code"
