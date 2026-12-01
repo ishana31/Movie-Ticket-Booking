@@ -206,4 +206,3 @@ public class Coupon {
                 '}';
     }
 }
-// End of Coupon domain entity
