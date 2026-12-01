@@ -1,7 +1,7 @@
 # Architecture Documentation
 
 ## 1. System Overview
-**MovieMatic** is an enterprise-grade, full-stack movie ticket booking application built on **Spring Boot 3.5**, **Spring Data JPA**, and **Thymeleaf + Bootstrap 5**. The platform supports two user portals: **Admin** (movie catalog, show scheduling, system-wide booking audits) and **User** (movie discovery, interactive seat selection, coupon discounts, Razorpay checkout, and ticket PDF generation).
+**MovieMatic** is an enterprise-grade, full-stack movie ticket booking application built on **Spring Boot 3.5**, **Spring Data JPA**, and **Thymeleaf + Bootstrap 5**. The platform provides separate portals for **Admin** (movie catalog, show scheduling, system-wide booking audits) and **User** (movie discovery, interactive seat selection, coupon discounts, Razorpay checkout, and ticket PDF generation).
 
 ---
 
@@ -36,7 +36,7 @@ The codebase strictly adheres to standard Spring Boot layered architectural conv
 
 ### Layer Responsibilities
 - **Controllers (`com.MovieMatic.controller`)**: Expose REST and HTML-rendering endpoints. Deserialize request bodies into DTOs, delegate business logic to services, and format standardized responses (`ResponseEntity`).
-- **Service Layer (`com.MovieMatic.service`)**: Encapsulate transaction boundaries (`@Transactional`), domain validations, mathematical computations, and domain invariants.
+- **Services (`com.MovieMatic.service`)**: Encapsulate transaction boundaries (`@Transactional`), domain validations, mathematical computations, and domain invariants.
 - **Repositories (`com.MovieMatic.repository`)**: Spring Data JPA interfaces abstracting CRUD operations, derived queries, and custom JPQL.
 - **Entities (`com.MovieMatic.model`)**: JPA entities mapping relational tables (`coupons`, `bookings`, `shows`, `movies`, `users`).
 - **DTOs (`com.MovieMatic.dto`)**: Strongly-typed request and response contracts decoupled from JPA persistence models.
