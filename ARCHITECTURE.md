@@ -82,5 +82,3 @@ Spring Security (`SecurityConfig.java`) enforces role-based access:
 - `/user/**` requires `ROLE_USER`.
 - Public paths (`/`, `/login`, `/register`, `/css/**`, `/js/**`, `/reset-password`, `/send-otp`) are permitted to all.
 - CSRF is disabled for API endpoints in development environment.
-
-<!-- Last verified by CodeFactoryAgent -->
