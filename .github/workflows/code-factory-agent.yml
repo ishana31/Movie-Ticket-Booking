@@ -12,7 +12,7 @@ on:
         description: 'Gemini model name'
         required: false
         type: choice
-        options:
+        option
           - 'gemini-3.8-flash'
           - 'gemini-2.5-flash'
           - 'gemini-2.5-pro'
