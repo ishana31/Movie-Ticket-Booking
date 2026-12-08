@@ -27,12 +27,35 @@ public class Booking {
 
     private double totalAmount;
     
+    public static final String STATUS_CONFIRMED = "CONFIRMED";
+    public static final String STATUS_CANCELLED = "CANCELLED";
+
     @Column(nullable = false)
     private LocalDateTime bookingTime;
+
+    @Column(name = "status", length = 20)
+    private String status = STATUS_CONFIRMED;
+
+    @Column(name = "cancelled_at")
+    private LocalDateTime cancelledAt;
+
+    @Column(name = "refund_amount")
+    private Double refundAmount;
+
+    @Column(name = "cancellation_fee")
+    private Double cancellationFee;
+
+    @Column(name = "refund_status", length = 30)
+    private String refundStatus;
     
     @PrePersist
     protected void onCreate() {
-        bookingTime = LocalDateTime.now();
+        if (bookingTime == null) {
+            bookingTime = LocalDateTime.now();
+        }
+        if (status == null || status.isBlank()) {
+            status = STATUS_CONFIRMED;
+        }
     }
 
 	public Long getId() {
@@ -81,5 +104,49 @@ public class Booking {
 
 	public void setBookingTime(LocalDateTime bookingTime) {
 		this.bookingTime = bookingTime;
+	}
+
+	public String getStatus() {
+		return status;
+	}
+
+	public void setStatus(String status) {
+		this.status = status;
+	}
+
+	public LocalDateTime getCancelledAt() {
+		return cancelledAt;
+	}
+
+	public void setCancelledAt(LocalDateTime cancelledAt) {
+		this.cancelledAt = cancelledAt;
+	}
+
+	public Double getRefundAmount() {
+		return refundAmount;
+	}
+
+	public void setRefundAmount(Double refundAmount) {
+		this.refundAmount = refundAmount;
+	}
+
+	public Double getCancellationFee() {
+		return cancellationFee;
+	}
+
+	public void setCancellationFee(Double cancellationFee) {
+		this.cancellationFee = cancellationFee;
+	}
+
+	public String getRefundStatus() {
+		return refundStatus;
+	}
+
+	public void setRefundStatus(String refundStatus) {
+		this.refundStatus = refundStatus;
+	}
+
+	public boolean isCancelled() {
+		return STATUS_CANCELLED.equalsIgnoreCase(this.status);
 	}
 }

@@ -76,6 +76,15 @@ The **User** experiences a smooth, engaging interface to explore and book movie 
 - Booking confirmation sent via email
 - PDF ticket available for download anytime
 
+### 🔄 Self-Service Ticket Cancellation & Tiered Refunds
+- Preview refund breakdown via `GET /user/bookings/{bookingId}/cancellation-preview`
+- Cancel own bookings via `POST /user/bookings/{bookingId}/cancel` (record retained with `CANCELLED` status and timestamp)
+- Tiered refund policy:
+  - **> 4 hours before show start:** 90% refund (10% cancellation fee)
+  - **1–4 hours before show start:** 50% refund (50% cancellation fee)
+  - **< 1 hour before show start or show started:** Not eligible for cancellation or refund
+- Automatic seat release: seats from cancelled bookings are immediately available for rebooking
+
 ### 👤 Profile Management
 - Update personal details and password
 - “Forgot Password” with OTP email verification
@@ -92,7 +101,7 @@ The **User** experiences a smooth, engaging interface to explore and book movie 
 | **Dashboard**       | View stats, recent movies/shows/bookings              | View carousels, top movies, upcoming releases         |
 | **Movie Management**| Add, edit, delete, search movies                      | Browse, search, filter movies                         |
 | **Show Management** | Add, edit, delete shows                               | View shows, book tickets                              |
-| **Booking Management**| View all bookings, delete, view user info          | View, delete own bookings, download PDF               |
+| **Booking Management**| View all bookings, delete, view user info          | View, self-cancel own bookings with tiered refund, download PDF |
 | **Profile Management**| (Optional)                                          | Update profile, change password, OTP reset            |
 | **Payments**        | View revenue stats                                    | Razorpay checkout for booking                         |
 | **Email Integration**| Optional for alerts                                  | Confirmation emails for bookings & reset              |

@@ -2,13 +2,21 @@ package com.MovieMatic.service;
 
 import java.awt.Color;
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.MovieMatic.model.Booking;
 import com.MovieMatic.model.Show;
@@ -53,8 +61,19 @@ public class BookingService {
 
         List<String> occupied = new ArrayList<>();
         for (Booking booking : bookings) {
+            if (booking.isCancelled()) {
+                continue;
+            }
+            if (booking.getSeatNumbers() == null || booking.getSeatNumbers().isBlank()) {
+                continue;
+            }
             String[] seats = booking.getSeatNumbers().split(","); // e.g., "A1,B2"
-            occupied.addAll(Arrays.asList(seats));
+            for (String seat : seats) {
+                String trimmed = seat.trim();
+                if (!trimmed.isEmpty()) {
+                    occupied.add(trimmed);
+                }
+            }
         }
         return occupied;
     }
@@ -187,4 +206,118 @@ public class BookingService {
 		bookingRepository.deleteById(id);
 	}
 
+    public ResponseEntity<Map<String, Object>> previewCancellation(Long bookingId, String principalName) {
+        return previewCancellation(bookingId, principalName, LocalDateTime.now());
+    }
+
+    public ResponseEntity<Map<String, Object>> previewCancellation(Long bookingId, String principalName, LocalDateTime now) {
+        if (principalName == null || principalName.isBlank()) {
+            return errorResponse(HttpStatus.FORBIDDEN, "Unauthorized access.");
+        }
+        Booking booking = bookingRepository.findById(bookingId).orElse(null);
+        ResponseEntity<Map<String, Object>> error = validateCancellationAccess(booking, principalName, HttpStatus.BAD_REQUEST);
+        if (error != null) {
+            return error;
+        }
+        Integer refundPercentage = resolveRefundPercentage(booking, now);
+        if (refundPercentage == null) {
+            return errorResponse(HttpStatus.BAD_REQUEST, "Booking is not eligible for cancellation less than 1 hour before show start or after the show has started.");
+        }
+        double[] amounts = calculateRefundAmounts(booking.getTotalAmount(), refundPercentage);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("bookingId", booking.getId());
+        body.put("status", booking.getStatus() != null ? booking.getStatus() : Booking.STATUS_CONFIRMED);
+        body.put("eligible", true);
+        body.put("totalPaid", amounts[0]);
+        body.put("refundPercentage", refundPercentage);
+        body.put("refundAmount", amounts[1]);
+        body.put("cancellationFee", amounts[2]);
+        return ResponseEntity.ok(body);
+    }
+
+    @Transactional
+    public ResponseEntity<Map<String, Object>> cancelBooking(Long bookingId, String principalName) {
+        return cancelBooking(bookingId, principalName, LocalDateTime.now());
+    }
+
+    @Transactional
+    public ResponseEntity<Map<String, Object>> cancelBooking(Long bookingId, String principalName, LocalDateTime now) {
+        if (principalName == null || principalName.isBlank()) {
+            return errorResponse(HttpStatus.FORBIDDEN, "Unauthorized access.");
+        }
+        Booking booking = bookingRepository.findById(bookingId).orElse(null);
+        ResponseEntity<Map<String, Object>> error = validateCancellationAccess(booking, principalName, HttpStatus.CONFLICT);
+        if (error != null) {
+            return error;
+        }
+        Integer refundPercentage = resolveRefundPercentage(booking, now);
+        if (refundPercentage == null) {
+            return errorResponse(HttpStatus.BAD_REQUEST, "Booking cannot be cancelled less than 1 hour before show start or after the show has started.");
+        }
+        double[] amounts = calculateRefundAmounts(booking.getTotalAmount(), refundPercentage);
+        booking.setStatus(Booking.STATUS_CANCELLED);
+        booking.setCancelledAt(now);
+        booking.setRefundAmount(amounts[1]);
+        booking.setCancellationFee(amounts[2]);
+        booking.setRefundStatus("INITIATED");
+        bookingRepository.save(booking);
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("bookingId", booking.getId());
+        body.put("status", booking.getStatus());
+        body.put("cancelledAt", booking.getCancelledAt().toString());
+        body.put("seatNumbers", booking.getSeatNumbers());
+        body.put("totalPaid", amounts[0]);
+        body.put("refundPercentage", refundPercentage);
+        body.put("refundAmount", booking.getRefundAmount());
+        body.put("cancellationFee", booking.getCancellationFee());
+        body.put("refundStatus", booking.getRefundStatus());
+        body.put("message", "Booking cancelled successfully.");
+        return ResponseEntity.ok(body);
+    }
+
+    private ResponseEntity<Map<String, Object>> validateCancellationAccess(Booking booking, String principalName, HttpStatus cancelledStatus) {
+        if (booking == null) {
+            return errorResponse(HttpStatus.NOT_FOUND, "Booking not found.");
+        }
+        if (!isBookingOwnedBy(booking, principalName)) {
+            return errorResponse(HttpStatus.FORBIDDEN, "You are not authorized to access this booking.");
+        }
+        if (booking.isCancelled()) {
+            return errorResponse(cancelledStatus, "Booking is already cancelled.");
+        }
+        return null;
+    }
+
+    private double[] calculateRefundAmounts(double totalAmount, int refundPercentage) {
+        BigDecimal totalPaid = BigDecimal.valueOf(totalAmount).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal refundAmount = totalPaid.multiply(BigDecimal.valueOf(refundPercentage))
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        BigDecimal cancellationFee = totalPaid.subtract(refundAmount).setScale(2, RoundingMode.HALF_UP);
+        return new double[] { totalPaid.doubleValue(), refundAmount.doubleValue(), cancellationFee.doubleValue() };
+    }
+
+    private Integer resolveRefundPercentage(Booking booking, LocalDateTime now) {
+        Show show = booking.getShow();
+        if (show == null || show.getShowDate() == null || show.getShowTime() == null) {
+            return null;
+        }
+        Duration timeUntilShow = Duration.between(now, LocalDateTime.of(show.getShowDate(), show.getShowTime()));
+        if (timeUntilShow.compareTo(Duration.ofHours(1)) < 0) {
+            return null;
+        }
+        return timeUntilShow.compareTo(Duration.ofHours(4)) > 0 ? 90 : 50;
+    }
+
+    private boolean isBookingOwnedBy(Booking booking, String principalName) {
+        if (booking == null || booking.getUser() == null || principalName == null || principalName.isBlank()) {
+            return false;
+        }
+        String email = booking.getUser().getEmail();
+        return email != null && principalName.trim().equalsIgnoreCase(email.trim());
+    }
+
+    private ResponseEntity<Map<String, Object>> errorResponse(HttpStatus status, String message) {
+        return ResponseEntity.status(status).body(Map.of("error", message, "status", status.value()));
+    }
 }
