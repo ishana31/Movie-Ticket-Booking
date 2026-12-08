@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <title>My Bookings - MovieMatic</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">My Bookings</h2>
+        <a th:href="@{/user/dashboard}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <div th:if="${#lists.isEmpty(bookings)}" class="alert alert-info">
+        You have no bookings yet.
+    </div>
+
+    <div class="row g-3" th:if="${!#lists.isEmpty(bookings)}">
+        <div class="col-md-6" th:each="booking : ${bookings}">
+            <div class="card shadow-sm h-100" th:attr="data-booking-card-id=${booking.id}">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title mb-0" th:text="${booking.show != null && booking.show.movie != null ? booking.show.movie.title : 'Movie Ticket'}">Movie Title</h5>
+                        <span th:if="${booking.cancelled}" class="badge bg-danger status-badge">CANCELLED</span>
+                        <span th:unless="${booking.cancelled}" class="badge bg-success status-badge">CONFIRMED</span>
+                    </div>
+
+                    <p class="card-text text-muted small mb-2">Booking #<span th:text="${booking.id}">1</span></p>
+                    <ul class="list-unstyled small mb-3">
+                        <li th:if="${booking.show != null}"><strong>Screen:</strong> <span th:text="${booking.show.screen}">Screen 1</span></li>
+                        <li th:if="${booking.show != null && booking.show.showDate != null}"><strong>Show Date:</strong> <span th:text="${#temporals.format(booking.show.showDate, 'dd MMM yyyy')}">01 Jan 2025</span></li>
+                        <li th:if="${booking.show != null && booking.show.showTime != null}"><strong>Show Time:</strong> <span th:text="${#temporals.format(booking.show.showTime, 'hh:mm a')}">07:00 PM</span></li>
+                        <li><strong>Seats:</strong> <span th:text="${booking.seatNumbers}">A1,A2</span></li>
+                        <li><strong>Total Paid:</strong> &#8377;<span th:text="${#numbers.formatDecimal(booking.totalAmount, 1, 2)}">500.00</span></li>
+                    </ul>
+                    <div class="cancellation-summary small text-muted border-top pt-2 mb-3" th:if="${booking.cancelled}">
+                        <div><strong>Cancelled At:</strong> <span th:text="${booking.cancelledAt != null ? #temporals.format(booking.cancelledAt, 'dd MMM yyyy hh:mm a') : '-'}">-</span></div>
+                        <div><strong>Refund Amount:</strong> &#8377;<span th:text="${booking.refundAmount != null ? #numbers.formatDecimal(booking.refundAmount, 1, 2) : '0.00'}">0.00</span></div>
+                        <div><strong>Cancellation Fee:</strong> &#8377;<span th:text="${booking.cancellationFee != null ? #numbers.formatDecimal(booking.cancellationFee, 1, 2) : '0.00'}">0.00</span></div>
+                        <div><strong>Refund Status:</strong> <span th:text="${booking.refundStatus != null ? booking.refundStatus : 'INITIATED'}">INITIATED</span></div>
+                    </div>
+                    <div class="mt-auto d-flex gap-2 booking-actions">
+                        <button type="button" class="btn btn-outline-danger btn-sm cancel-ticket-btn" th:if="${!booking.cancelled}" th:attr="data-booking-id=${booking.id}" onclick="openCancelModal(this)">Cancel Ticket</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="cancelBookingModal" tabindex="-1" aria-labelledby="cancelBookingModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cancelBookingModalLabel">Confirm Ticket Cancellation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="modalLoading" class="text-center py-3 d-none"><div class="spinner-border text-danger" role="status"></div><div class="small text-muted mt-2">Calculating refund breakdown...</div></div>
+                <div id="modalError" class="alert alert-danger d-none" role="alert"></div>
+                <div id="refundBreakdown" class="d-none">
+                    <p class="mb-3">Review your refund breakdown before cancelling this ticket:</p>
+                    <table class="table table-sm table-bordered mb-2">
+                        <tbody>
+                            <tr><th>Total Paid</th><td class="text-end">&#8377;<span id="previewTotalPaid">0.00</span></td></tr>
+                            <tr><th>Refund Percentage</th><td class="text-end"><span id="previewRefundPercentage">0</span>%</td></tr>
+                            <tr class="table-success"><th>Refund Amount</th><td class="text-end">&#8377;<span id="previewRefundAmount">0.00</span></td></tr>
+                            <tr class="table-warning"><th>Cancellation Fee</th><td class="text-end">&#8377;<span id="previewCancellationFee">0.00</span></td></tr>
+                        </tbody>
+                    </table>
+                    <p class="small text-muted mb-0">Policy: &gt;4 hrs before show = 90% refund | 1-4 hrs = 50% refund | &lt;1 hr = non-refundable.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep Ticket</button>
+                <button type="button" class="btn btn-danger" id="confirmCancelBtn" disabled onclick="confirmCancellation()">Confirm Cancellation</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let selectedBookingId = null, cancelModalInstance = null;
+    const el = (id) => document.getElementById(id);
+
+    function getCsrfHeaders() {
+        const headers = { 'Content-Type': 'application/json' };
+        const token = document.querySelector('meta[name="_csrf"]'), header = document.querySelector('meta[name="_csrf_header"]');
+        if (token && header) headers[header.content] = token.content;
+        return headers;
+    }
+
+    async function openCancelModal(button) {
+        selectedBookingId = button.getAttribute('data-booking-id');
+        cancelModalInstance = bootstrap.Modal.getOrCreateInstance(el('cancelBookingModal'));
+        el('modalError').classList.add('d-none');
+        el('refundBreakdown').classList.add('d-none');
+        el('confirmCancelBtn').disabled = true;
+        el('modalLoading').classList.remove('d-none');
+        cancelModalInstance.show();
+        try {
+            const res = await fetch(`/user/bookings/${selectedBookingId}/cancellation-preview`, { headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+            el('modalLoading').classList.add('d-none');
+            if (!res.ok) { el('modalError').textContent = data.error || 'Unable to preview cancellation.'; el('modalError').classList.remove('d-none'); return; }
+            el('previewTotalPaid').textContent = Number(data.totalPaid).toFixed(2);
+            el('previewRefundPercentage').textContent = data.refundPercentage;
+            el('previewRefundAmount').textContent = Number(data.refundAmount).toFixed(2);
+            el('previewCancellationFee').textContent = Number(data.cancellationFee).toFixed(2);
+            el('refundBreakdown').classList.remove('d-none');
+            el('confirmCancelBtn').disabled = false;
+        } catch (err) {
+            el('modalLoading').classList.add('d-none');
+            el('modalError').textContent = 'Failed to load cancellation preview. Please try again.';
+            el('modalError').classList.remove('d-none');
+        }
+    }
+
+    async function confirmCancellation() {
+        if (!selectedBookingId) return;
+        el('confirmCancelBtn').disabled = true;
+        el('modalError').classList.add('d-none');
+        try {
+            const res = await fetch(`/user/bookings/${selectedBookingId}/cancel`, { method: 'POST', headers: getCsrfHeaders() });
+            const data = await res.json();
+            if (!res.ok) { el('modalError').textContent = data.error || 'Unable to cancel booking.'; el('modalError').classList.remove('d-none'); el('confirmCancelBtn').disabled = false; return; }
+            updateBookingCardAsCancelled(selectedBookingId, data);
+            if (cancelModalInstance) cancelModalInstance.hide();
+            const alertEl = el('pageAlert');
+            alertEl.className = 'alert alert-success';
+            alertEl.textContent = 'Booking cancelled successfully. Refund initiated: ₹' + Number(data.refundAmount).toFixed(2);
+        } catch (err) {
+            el('modalError').textContent = 'Failed to cancel booking. Please try again.';
+            el('modalError').classList.remove('d-none');
+            el('confirmCancelBtn').disabled = false;
+        }
+    }
+
+    function updateBookingCardAsCancelled(bookingId, data) {
+        const card = document.querySelector(`[data-booking-card-id="${bookingId}"]`);
+        if (!card) return;
+        const badge = card.querySelector('.status-badge');
+        if (badge) { badge.textContent = 'CANCELLED'; badge.classList.replace('bg-success', 'bg-danger'); }
+        card.querySelector('.cancel-ticket-btn')?.remove();
+        let summary = card.querySelector('.cancellation-summary');
+        if (!summary) {
+            summary = document.createElement('div');
+            summary.className = 'cancellation-summary small text-muted border-top pt-2 mb-3';
+            card.querySelector('.card-body').insertBefore(summary, card.querySelector('.booking-actions'));
+        }
+        summary.replaceChildren();
+        [['Cancelled At: ', data.cancelledAt || '-'], ['Refund Amount: ', `\u20B9${Number(data.refundAmount).toFixed(2)}`], ['Cancellation Fee: ', `\u20B9${Number(data.cancellationFee).toFixed(2)}`], ['Refund Status: ', data.refundStatus || 'INITIATED']].forEach(([label, val]) => {
+            const row = document.createElement('div'), strong = document.createElement('strong');
+            strong.textContent = label;
+            row.append(strong, document.createTextNode(String(val)));
+            summary.appendChild(row);
+        });
+    }
+</script>
+</body>
+</html>
