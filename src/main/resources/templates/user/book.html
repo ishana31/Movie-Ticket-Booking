@@ -908,15 +908,26 @@ body {
 						<div class="confirmation-detail">
 							<strong>Seats:</strong> <span id="confirmSeats"></span>
 						</div>
+						<div class="confirmation-detail" id="confirmDiscountRow" style="display: none;">
+							<strong>Discount:</strong> <span id="confirmDiscount" class="text-success"></span>
+						</div>
 						<div class="confirmation-detail">
 							<strong>Total Amount:</strong> <span id="confirmAmount"></span>
 						</div>
+					</div>
+					<div class="coupon-section mt-3 text-start">
+						<label for="couponCodeInput" class="form-label">Coupon Code</label>
+						<div class="input-group">
+							<input type="text" class="form-control" id="couponCodeInput" placeholder="Enter coupon code (e.g. SAVE20)">
+							<button type="button" class="btn btn-primary" id="applyCouponBtn">Apply</button>
+						</div>
+						<div id="couponMessage" class="alert mt-2 py-2" style="display: none;" role="alert"></div>
 					</div>
 				</div>
 				<div class="modal-footer">
 					<button type="button" class="btn btn-secondary"
 						data-bs-dismiss="modal">Cancel</button>
-					<button type="button" class="btn btn-primary" id="finalConfirm">Confirm</button>
+					<button type="button" class="btn btn-primary" id="finalConfirm">Proceed to Payment</button>
 				</div>
 			</div>
 		</div>
@@ -1034,6 +1045,9 @@ const screen = "[[${show.screen}]]";
 $(document).ready(function () {
   let selectedSeats = [];
   let bookingId = null;
+  let appliedCouponCode = null;
+  let appliedDiscount = 0;
+  let finalBookingAmount = 0;
 
   // Generate Seat Layout
   const rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
@@ -1069,31 +1083,71 @@ $(document).ready(function () {
     updateBookingSummary();
   });
 
+  function resetCouponState() {
+    appliedCouponCode = null; appliedDiscount = 0; finalBookingAmount = selectedSeats.length * seatPrice;
+    $('#couponCodeInput').val('');
+    $('#couponMessage').hide().removeClass('alert-success alert-danger').text('');
+    $('#confirmDiscountRow').hide(); $('#confirmDiscount').text('');
+  }
+
+  function showCouponError(baseAmount, message) {
+    appliedCouponCode = null; appliedDiscount = 0; finalBookingAmount = baseAmount;
+    $('#confirmDiscountRow').hide();
+    $('#confirmAmount').text(`₹ ${baseAmount.toFixed(2)}`);
+    $('#couponMessage').removeClass('alert-success').addClass('alert-danger').text(message).show();
+  }
+
   function updateBookingSummary() {
     const totalSeats = selectedSeats.length;
     const totalAmount = totalSeats * seatPrice;
+    if (appliedCouponCode) { resetCouponState(); } else { finalBookingAmount = totalAmount; }
     $('#selectedSeats').text(selectedSeats.join(', ') || 'None');
     $('#totalSeats').text(totalSeats);
     $('#totalAmount').text(`₹ ${totalAmount.toFixed(2)}`);
   }
 
   $('#confirmBooking').click(function () {
-    if (selectedSeats.length === 0) {
-      alert('Please select at least one seat');
-      return;
-    }
+    if (selectedSeats.length === 0) { alert('Please select at least one seat'); return; }
+    resetCouponState();
+    const baseAmount = selectedSeats.length * seatPrice;
     $('#confirmMovie').text(movieTitle);
     $('#confirmShow').text(`${screen} - ${showDate} (${showTime})`);
     $('#confirmSeats').text(selectedSeats.join(', '));
-    $('#confirmAmount').text(`₹ ${(selectedSeats.length * seatPrice).toFixed(2)}`);
-    const bookingModal = new bootstrap.Modal(document.getElementById('bookingConfirmationModal'));
-    bookingModal.show();
+    $('#confirmAmount').text(`₹ ${baseAmount.toFixed(2)}`);
+    new bootstrap.Modal(document.getElementById('bookingConfirmationModal')).show();
+  });
+
+  $('#applyCouponBtn').click(function () {
+    const code = $('#couponCodeInput').val().trim();
+    const baseAmount = selectedSeats.length * seatPrice;
+    if (!code) { showCouponError(baseAmount, 'Invalid or expired coupon code.'); return; }
+    $.ajax({
+      url: '/user/coupons/validate',
+      type: 'POST',
+      contentType: 'application/json',
+      data: JSON.stringify({ code: code, bookingAmount: baseAmount }),
+      success: function (response) {
+        appliedCouponCode = response.code || code.toUpperCase();
+        appliedDiscount = Number(response.discountAmount);
+        finalBookingAmount = Number(response.finalAmount);
+        $('#confirmDiscount').text(`- ₹ ${appliedDiscount.toFixed(2)}`);
+        $('#confirmDiscountRow').show();
+        $('#confirmAmount').text(`₹ ${finalBookingAmount.toFixed(2)}`);
+        $('#couponMessage').removeClass('alert-danger').addClass('alert-success')
+          .text(`Coupon ${appliedCouponCode} applied! You saved ${appliedDiscount.toFixed(2)}`).show();
+      },
+      error: function (xhr) {
+        showCouponError(baseAmount, (xhr.responseJSON && xhr.responseJSON.message) || 'Invalid or expired coupon code.');
+      }
+    });
   });
 
   $('#finalConfirm').click(function () {
     const bookingData = {
-      showId: showId,
-      seatNumbers: selectedSeats.join(',')
+      showId: Number(showId),
+      seatNumbers: selectedSeats.join(','),
+      seatCount: selectedSeats.length,
+      couponCode: appliedCouponCode
     };
 
     $('#finalConfirm').prop('disabled', true);
@@ -1106,11 +1160,16 @@ $(document).ready(function () {
       data: JSON.stringify(bookingData),
       success: function (response) {
         const bookingModal = bootstrap.Modal.getInstance(document.getElementById('bookingConfirmationModal'));
-        bookingModal.hide();
+        if (bookingModal) {
+          bookingModal.hide();
+        }
         bookingId = response.bookingId;
 
-        const totalAmount = selectedSeats.length * seatPrice;
-        handleProceedToPayment({ totalAmount });
+        const totalAmount = response.totalAmount !== undefined
+          ? Number(response.totalAmount)
+          : finalBookingAmount;
+        $('#finalConfirm').prop('disabled', false);
+        handleProceedToPayment({ totalAmount: totalAmount, discountAmount: response.discountAmount || 0 });
       },
       error: function (xhr) {
         const errorMsg = xhr.responseJSON ? xhr.responseJSON.message : xhr.responseText || 'Unknown error';
@@ -1154,6 +1213,7 @@ $(document).ready(function () {
               const successModal = new bootstrap.Modal(document.getElementById('successModal'));
               successModal.show();
               selectedSeats = [];
+              resetCouponState();
               updateBookingSummary();
               $('.seat.selected').removeClass('selected');
             },
