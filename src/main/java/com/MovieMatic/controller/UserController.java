@@ -1,12 +1,14 @@
 package com.MovieMatic.controller;
 
 import java.security.Principal;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -26,12 +28,14 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.MovieMatic.dto.BookingRequest;
 import com.MovieMatic.model.Booking;
 import com.MovieMatic.model.Movie;
 import com.MovieMatic.model.Show;
 import com.MovieMatic.model.User;
 import com.MovieMatic.repository.UserRepository;
 import com.MovieMatic.service.BookingService;
+import com.MovieMatic.service.CouponService;
 import com.MovieMatic.service.EmailService;
 import com.MovieMatic.service.MovieService;
 import com.MovieMatic.service.ShowService;
@@ -52,11 +56,12 @@ import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.transaction.Transactional;
 
 @Controller
 @RequestMapping("/user")
 public class UserController {
+
+    private static final Logger logger = LoggerFactory.getLogger(UserController.class);
 
 	@Autowired
     private MovieService movieService;
@@ -72,6 +77,9 @@ public class UserController {
     
     @Autowired
     private EmailService emailService;
+
+    @Autowired
+    private CouponService couponService;
     
     @Autowired
     private UserRepository userRepository;
@@ -171,6 +179,12 @@ public class UserController {
 ////        return "user/book";
 //    }
     
+    @GetMapping("/book")
+    public String bookFormByQuery(@RequestParam Long showId, Model model,
+                                  @AuthenticationPrincipal UserDetails userDetails) {
+        return bookForm(showId, model, userDetails);
+    }
+
     @GetMapping("/movie-details/shows/{id}/book")
     public String bookForm(@PathVariable Long id, Model model, 
                           @AuthenticationPrincipal UserDetails userDetails) {
@@ -454,35 +468,70 @@ public class UserController {
     }
     
     
+    @PostMapping("/coupons/validate")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> validateCoupon(@RequestBody Map<String, Object> payload) {
+        try {
+            Object codeObj = payload.get("code") != null ? payload.get("code") : payload.get("couponCode");
+            Object amountObj = payload.get("bookingAmount") != null ? payload.get("bookingAmount")
+                    : (payload.get("totalAmount") != null ? payload.get("totalAmount") : payload.get("amount"));
+            if (amountObj == null) {
+                return ResponseEntity.badRequest().body(Map.of("valid", false, "message", "Booking amount is required."));
+            }
+            CouponService.DiscountResult result = couponService.validateCoupon(
+                    codeObj != null ? codeObj.toString() : null, Double.parseDouble(amountObj.toString()));
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("valid", true);
+            response.put("code", result.couponCode());
+            response.put("discountAmount", result.discountAmount());
+            response.put("finalAmount", result.finalAmount());
+            response.put("message", String.format(Locale.US, "Coupon %s applied! You saved %.2f",
+                    result.couponCode(), result.discountAmount()));
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("valid", false, "message", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("valid", false, "message", CouponService.INVALID_OR_EXPIRED_MESSAGE));
+        }
+    }
+
     @PostMapping("/bookings")
-    @Transactional
-    public ResponseEntity<String> createBooking(@RequestBody Map<String, Object> bookingData,
-                                                @AuthenticationPrincipal UserDetails userDetails) {
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> createBooking(@RequestBody BookingRequest bookingRequest,
+                                                             @AuthenticationPrincipal UserDetails userDetails) {
+        if (userDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "User not authenticated."));
+        }
         try {
             User currentUser = userService.findByEmail(userDetails.getUsername());
-            Long showId = Long.valueOf(bookingData.get("showId").toString());
-            Show show = showService.getShowById(showId);
-            String seatNumbers = (String) bookingData.get("seatNumbers");
-
-            String[] requestedSeats = seatNumbers.split(",");
-            double totalAmount = show.getPrice() * requestedSeats.length;
-
-            Booking booking = new Booking();
-            booking.setUser(currentUser);
-            booking.setShow(show);
-            booking.setSeatNumbers(seatNumbers);
-            booking.setTotalAmount(totalAmount);
-            booking.setBookingTime(LocalDateTime.now());
-
-            bookingService.saveBooking(booking);
-
-            // Send email with PDF attachment
-            emailService.sendBookingConfirmationEmail(booking.getId(), currentUser.getEmail());
-
-            return ResponseEntity.ok("Booking successful! Confirmation email sent to " + currentUser.getEmail());
+            if (currentUser == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "User not found."));
+            }
+            if (bookingRequest == null || bookingRequest.getShowId() == null) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Show ID is required."));
+            }
+            Show show = showService.getShowById(bookingRequest.getShowId());
+            if (show == null) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Show not found."));
+            }
+            Booking booking = bookingService.createBooking(
+                    currentUser, show, bookingRequest.getSeatNumbers(), bookingRequest.getCouponCode());
+            try {
+                emailService.sendBookingConfirmationEmail(booking.getId(), currentUser.getEmail());
+            } catch (Exception emailEx) {
+                logger.warn("Failed to send booking confirmation email for booking {}: {}", booking.getId(), emailEx.getMessage());
+            }
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("bookingId", booking.getId());
+            response.put("totalAmount", booking.getTotalAmount());
+            response.put("discountAmount", booking.getDiscountAmount());
+            response.put("couponCode", booking.getCouponCode());
+            response.put("message", "Booking successful!");
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Booking failed: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("message", "Booking failed: " + e.getMessage()));
         }
     }
     

@@ -11,6 +11,7 @@
 - Dynamic Admin Dashboard with revenue, booking stats
 - User dashboard with carousels and movie discovery
 - Interactive seat selection and Razorpay integration
+- Coupon & promotional discount engine with server-side validation
 - Email ticket confirmation and PDF download
 - Responsive UI with Bootstrap
 - Secure login and password reset via OTP
@@ -69,8 +70,10 @@ The **User** experiences a smooth, engaging interface to explore and book movie 
 
 ### 🎫 Booking Flow
 - Interactive seat layout: select, view price, and pay
+- Promotional coupon validation in checkout modal (`POST /user/coupons/validate`) with case-insensitive codes, expiry/usage limits, and minimum amount checks
+- Server-side discount recalculation on booking creation (`POST /user/bookings`)
 - Razorpay integration for secure transactions
-- Booking summary with selected seats and total amount
+- Booking summary with selected seats, applied discount, and final total amount
 
 ### 📧 Email + PDF Ticket
 - Booking confirmation sent via email

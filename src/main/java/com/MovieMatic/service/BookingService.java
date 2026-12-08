@@ -2,6 +2,7 @@ package com.MovieMatic.service;
 
 import java.awt.Color;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -9,6 +10,7 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.MovieMatic.model.Booking;
 import com.MovieMatic.model.Show;
@@ -34,8 +36,34 @@ public class BookingService {
     @Autowired
     private BookingRepository bookingRepository;
 
+    @Autowired
+    private CouponService couponService;
+
     public void saveBooking(Booking booking) {
         bookingRepository.save(booking);
+    }
+
+    @Transactional
+    public Booking createBooking(User user, Show show, String seatNumbers, String couponCode) {
+        if (show == null) throw new IllegalArgumentException("Show not found.");
+        String[] seats = seatNumbers == null ? new String[0]
+                : Arrays.stream(seatNumbers.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toArray(String[]::new);
+        if (seats.length == 0) throw new IllegalArgumentException("At least one seat must be selected.");
+
+        double baseAmount = Math.round(show.getPrice() * seats.length * 100.0) / 100.0;
+        CouponService.DiscountResult discount = (couponCode != null && !couponCode.trim().isEmpty())
+                ? couponService.redeemCoupon(couponCode, baseAmount)
+                : new CouponService.DiscountResult(null, 0.0, baseAmount);
+
+        Booking booking = new Booking();
+        booking.setUser(user);
+        booking.setShow(show);
+        booking.setSeatNumbers(String.join(",", seats));
+        booking.setTotalAmount(discount.finalAmount());
+        booking.setDiscountAmount(discount.discountAmount());
+        booking.setCouponCode(discount.couponCode());
+        booking.setBookingTime(LocalDateTime.now());
+        return bookingRepository.save(booking);
     }
 
     public List<Booking> getAllBookings() {
@@ -156,6 +184,16 @@ public class BookingService {
 
             table.addCell(getCell("Seats:", PdfPCell.ALIGN_LEFT, headerFont));
             table.addCell(getCell(booking.getSeatNumbers(), PdfPCell.ALIGN_LEFT, cellFont));
+
+            if (booking.getCouponCode() != null && !booking.getCouponCode().isEmpty()) {
+                table.addCell(getCell("Coupon Applied:", PdfPCell.ALIGN_LEFT, headerFont));
+                table.addCell(getCell(booking.getCouponCode(), PdfPCell.ALIGN_LEFT, cellFont));
+            }
+
+            if (booking.getDiscountAmount() > 0) {
+                table.addCell(getCell("Discount:", PdfPCell.ALIGN_LEFT, headerFont));
+                table.addCell(getCell("-₹" + String.format("%.2f", booking.getDiscountAmount()), PdfPCell.ALIGN_LEFT, cellFont));
+            }
 
             table.addCell(getCell("Total Price:", PdfPCell.ALIGN_LEFT, headerFont));
             table.addCell(getCell("₹" + String.format("%.2f", booking.getTotalAmount()), PdfPCell.ALIGN_LEFT, cellFont));
