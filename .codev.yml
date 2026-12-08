@@ -1,0 +1,6 @@
+version: 1
+project:
+  allowed_jira_projects: ["KAN"]
+workflow:
+  require_plan_approval: true
+  transition_jira_on_pr: "In Review"
